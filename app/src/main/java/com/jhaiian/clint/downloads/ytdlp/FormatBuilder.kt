@@ -65,13 +65,11 @@ object FormatBuilder {
             .takeIf { !it.isNaN() && it > 0.0 }
             ?.roundToLong()
 
-        val title = root.optString("title").trim()
-            .ifBlank { root.optString("fulltitle").trim() }
-            .ifBlank { matched.videoId ?: "Video" }
+        val videoId = root.optString("id").trim().ifBlank { matched.videoId }
+        val title = pickBestTitle(root, videoId)
         val uploader = root.optString("uploader").trim()
             .ifBlank { root.optString("channel").trim() }
             .takeIf { it.isNotBlank() }
-        val videoId = root.optString("id").trim().ifBlank { matched.videoId }
         val thumbnailUrl = pickThumbnail(root)
 
         val formatsJson = root.optJSONArray("formats") ?: JSONArray()
@@ -283,6 +281,39 @@ object FormatBuilder {
             }
         }
         return bestUrl
+    }
+
+    private fun pickBestTitle(root: JSONObject, videoId: String?): String {
+        val candidates = listOf(
+            root.optString("title"),
+            root.optString("fulltitle"),
+            root.optString("alt_title")
+        )
+        for (raw in candidates) {
+            cleanCandidateTitle(raw, videoId)?.let { return it }
+        }
+        val description = root.optString("description")
+        if (description.isNotBlank()) {
+            for (line in description.lineSequence()) {
+                cleanCandidateTitle(line, videoId)?.let { return it }
+            }
+        }
+        return videoId?.takeIf { it.isNotBlank() } ?: "Video"
+    }
+
+    private fun cleanCandidateTitle(raw: String?, videoId: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.replace(Regex("\\s+"), " ").trim()
+        if (cleaned.length < 2) return null
+        if (videoId != null && cleaned.equals(videoId, ignoreCase = true)) return null
+        if (cleaned.all { it.isDigit() }) return null
+        if (cleaned.startsWith("http://", true) || cleaned.startsWith("https://", true)) return null
+        val lower = cleaned.lowercase()
+        if (lower in setOf("facebook", "fb", "watch", "reel", "reels", "video", "videos", "youtube", "shorts", "untitled")) {
+            return null
+        }
+        if (lower.startsWith("video by ")) return null
+        return if (cleaned.length > 120) cleaned.take(120).trim() else cleaned
     }
 
     private fun parseHasDrm(obj: JSONObject): Boolean {

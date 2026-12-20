@@ -21,12 +21,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
@@ -34,8 +32,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +61,9 @@ import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.downloads.torrent.TorrentFilesDialog
 import com.jhaiian.clint.downloads.ytdlp.YtDlpEngineUpdateDialog
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 
@@ -110,8 +107,6 @@ fun DownloadsScreen(
     val selectedItems = remember(allItems, state.selectedKeys) { allItems.filter { it.id in state.selectedKeys } }
     val queueGridState = rememberLazyGridState()
     val libraryGridState = rememberLazyGridState()
-    val activeGridState = if (state.section == DownloadsSection.QUEUE) queueGridState else libraryGridState
-    val fabExpanded by remember(activeGridState) { derivedStateOf { activeGridState.firstVisibleItemIndex == 0 } }
 
     LaunchedEffect(allItems.isNotEmpty()) {
         if (allItems.isNotEmpty() && !state.sectionInitialized) {
@@ -170,6 +165,7 @@ fun DownloadsScreen(
                     onMultiCopyPath = { onMultiCopyPath(selectedItems) },
                     onResumeAll = resumeAll,
                     onPauseAll = pauseAll,
+                    onAddClick = onAddClick,
                     onOpenBrowser = onOpenBrowser
                 )
                 SectionSwitch(
@@ -230,28 +226,6 @@ fun DownloadsScreen(
                         },
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
-                    ) {
-                        FloatingActionButton(
-                            onClick = onPasteClick,
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint
-                        ) {
-                            Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.download_clipboard_fab_desc))
-                        }
-                        ExtendedFloatingActionButton(
-                            onClick = onAddClick,
-                            expanded = fabExpanded,
-                            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                            text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = colors.primary, contentColor = colors.onPrimary
-                        )
-                    }
                 }
             }
         }
@@ -348,6 +322,30 @@ fun DownloadsScreen(
     if (state.ytDlpEngineDialogOpen) {
         YtDlpEngineUpdateDialog(onDismiss = { state.ytDlpEngineDialogOpen = false })
     }
+    state.torrentFilesItem?.let { item ->
+        val ctx = LocalContext.current
+        val liveItem = allItems.firstOrNull { it.id == item.id }
+        if (liveItem == null) {
+            LaunchedEffect(item.id) { state.torrentFilesItem = null }
+        } else {
+            TorrentFilesDialog(
+                item = liveItem,
+                onDismiss = { state.torrentFilesItem = null },
+                onApply = { selectedIndices, wantedBytes ->
+                    state.torrentFilesItem = null
+                    val updated = ClintDownloadManager.updateTorrentSelectedFiles(
+                        context = ctx,
+                        itemId = liveItem.id,
+                        selectedIndices = selectedIndices,
+                        fallbackWantedBytes = wantedBytes
+                    )
+                    if (updated) {
+                        Toast.makeText(ctx, ctx.getString(R.string.torrent_select_files_updated), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+        }
+    }
 }
 
 @Composable
@@ -367,16 +365,11 @@ private fun DownloadsToolbar(
     onMultiCopyPath: () -> Unit,
     onResumeAll: () -> Unit,
     onPauseAll: () -> Unit,
+    onAddClick: () -> Unit = {},
     onOpenBrowser: () -> Unit = {}
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
-    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    fun applySort(key: DownloadSortKey, order: ListSortOrder) {
-        state.sortKey = key
-        state.sortOrder = order
-        DownloadAppearance.saveSort(prefs, key, order)
-    }
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
 
     Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -405,29 +398,14 @@ private fun DownloadsToolbar(
         }
 
         if (showToolbarIcons) {
+            IconButton(onClick = onAddClick) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.download_manual_fab_desc), tint = colors.iconTint)
+            }
             IconButton(onClick = onOpenBrowser) {
                 Icon(Icons.Filled.Language, contentDescription = stringResource(R.string.mediagrab_open_browser), tint = colors.iconTint)
             }
             IconButton(onClick = { state.isSearchMode = true }) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.downloads_search), tint = colors.iconTint)
-            }
-            if (state.section == DownloadsSection.LIBRARY) {
-                Box {
-                    IconButton(onClick = { state.sortMenuOpen = true }) {
-                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.downloads_sort), tint = colors.iconTint)
-                    }
-                    DownloadsSortMenu(
-                        expanded = state.sortMenuOpen,
-                        onDismiss = { state.sortMenuOpen = false },
-                        sortKey = state.sortKey, sortOrder = state.sortOrder,
-                        onSortByName = { applySort(DownloadSortKey.NAME, defaultSortOrder(DownloadSortKey.NAME)) },
-                        onSortByDate = { applySort(DownloadSortKey.DATE, defaultSortOrder(DownloadSortKey.DATE)) },
-                        onSortBySize = { applySort(DownloadSortKey.SIZE, defaultSortOrder(DownloadSortKey.SIZE)) },
-                        onSortByStatus = { applySort(DownloadSortKey.STATUS, defaultSortOrder(DownloadSortKey.STATUS)) },
-                        onSortAscending = { applySort(state.sortKey, ListSortOrder.ASCENDING) },
-                        onSortDescending = { applySort(state.sortKey, ListSortOrder.DESCENDING) }
-                    )
-                }
             }
             Box {
                 IconButton(onClick = { state.overflowMenuOpen = true }) {

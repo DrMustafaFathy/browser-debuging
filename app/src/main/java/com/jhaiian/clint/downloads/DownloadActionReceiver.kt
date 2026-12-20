@@ -7,9 +7,10 @@ import android.content.Intent
 class DownloadActionReceiver : BroadcastReceiver() {
 
     companion object {
-        const val ACTION_PAUSE  = "com.jhaiian.clint.DOWNLOAD_PAUSE"
-        const val ACTION_RESUME = "com.jhaiian.clint.DOWNLOAD_RESUME"
-        const val ACTION_CANCEL = "com.jhaiian.clint.DOWNLOAD_CANCEL"
+        const val ACTION_PAUSE   = "com.jhaiian.clint.DOWNLOAD_PAUSE"
+        const val ACTION_RESUME  = "com.jhaiian.clint.DOWNLOAD_RESUME"
+        const val ACTION_CANCEL  = "com.jhaiian.clint.DOWNLOAD_CANCEL"
+        const val ACTION_DISMISS = "com.jhaiian.clint.DOWNLOAD_DISMISS"
         const val EXTRA_ID = "download_id"
     }
 
@@ -18,12 +19,19 @@ class DownloadActionReceiver : BroadcastReceiver() {
         if (id == -1) return
         val action = intent.action
         val appContext = context.applicationContext
+        if (action == ACTION_DISMISS) {
+            DownloadNotificationHelper.dismissProgressNotification(appContext, id)
+            return
+        }
         val pendingResult = goAsync()
         ClintDownloadManager.init(appContext).invokeOnCompletion {
             try {
                 when (action) {
                     ACTION_PAUSE  -> ClintDownloadManager.pauseByUser(appContext, id)
-                    ACTION_RESUME -> ClintDownloadManager.resume(appContext, id)
+                    ACTION_RESUME -> {
+                        DownloadNotificationHelper.clearDismissed(id)
+                        ClintDownloadManager.resume(appContext, id)
+                    }
                     ACTION_CANCEL -> ClintDownloadManager.cancel(appContext, id)
                 }
             } finally {

@@ -21,6 +21,7 @@ import com.jhaiian.clint.mediacapture.DetectedMedia
 import com.jhaiian.clint.mediacapture.MediaCaptureDialog
 import com.jhaiian.clint.mediacapture.MediaCaptureEntry
 import com.jhaiian.clint.mediacapture.MediaKind
+import com.jhaiian.clint.mediacapture.MediaCaptureStore
 import com.jhaiian.clint.mediacapture.MediaScanBridge
 import com.jhaiian.clint.browser.webview.loadJsAsset
 import com.jhaiian.clint.mediacapture.download.HlsSubtitleResolver
@@ -108,11 +109,13 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
                 },
                 onDownload = { media, audio, allItems, estimatedBytes, containerExtension ->
-                    val proceed = { showMediaCaptureDownloadDialog(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension) }
+                    val activeTitle = MediaCaptureStore.activeContextFor(tabId)?.title
+                    val proceed = { showMediaCaptureDownloadDialog(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension, activeTitle = activeTitle) }
                     if (!offerMediaRefreshLinkUpdate(media, audio, pageUrl, proceed)) proceed()
                 },
                 onDownloadSelected = { entries, allItems ->
-                    downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle)
+                    val activeTitle = MediaCaptureStore.activeContextFor(tabId)?.title
+                    downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle, activeTitle)
                 },
                 onPlayWithLucky = { media, audio ->
                     tabManager.activeTab?.webView?.evaluateJavascript(TabMediaControl.PAUSE_SCRIPT, null)
@@ -161,15 +164,16 @@ private fun MainActivity.downloadMediaCaptureSelection(
     entries: List<MediaCaptureEntry>,
     allItems: List<DetectedMedia>,
     pageUrl: String,
-    pageTitle: String
+    pageTitle: String,
+    activeTitle: String? = null
 ) {
     val single = entries.singleOrNull()
     if (single != null) {
-        showMediaCaptureDownloadDialog(single.media, single.audio, pageUrl, pageTitle, allItems, single.estimatedBytes, single.containerExtension)
+        showMediaCaptureDownloadDialog(single.media, single.audio, pageUrl, pageTitle, allItems, single.estimatedBytes, single.containerExtension, activeTitle = activeTitle)
         return
     }
     if (entries.isEmpty()) return
-    showMediaCaptureBatchDialog(entries, allItems, pageUrl, pageTitle)
+    showMediaCaptureBatchDialog(entries, allItems, pageUrl, pageTitle, activeTitle)
 }
 
 private data class MediaCaptureBatch(
@@ -177,6 +181,7 @@ private data class MediaCaptureBatch(
     val allItems: List<DetectedMedia>,
     val pageUrl: String,
     val pageTitle: String,
+    val activeTitle: String?,
     val userAgent: String,
     val convertTsToMp4: Boolean,
     val submission: DownloadRequestSubmission,
@@ -188,7 +193,8 @@ private fun MainActivity.showMediaCaptureBatchDialog(
     entries: List<MediaCaptureEntry>,
     allItems: List<DetectedMedia>,
     pageUrl: String,
-    pageTitle: String
+    pageTitle: String,
+    activeTitle: String? = null
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val userAgent = WebSettings.getDefaultUserAgent(this)
@@ -231,6 +237,7 @@ private fun MainActivity.showMediaCaptureBatchDialog(
                     allItems = allItems,
                     pageUrl = pageUrl,
                     pageTitle = pageTitle,
+                    activeTitle = activeTitle,
                     userAgent = userAgent,
                     convertTsToMp4 = convertTsToMp4,
                     submission = submission
@@ -297,7 +304,16 @@ private fun MainActivity.runMediaCaptureBatch(batch: MediaCaptureBatch, index: I
         val isAudioPrimary = media.kind == MediaKind.AUDIO
         val pairedAudio = if (isMediaCaptureManifestBased(media) && !isAudioPrimary) entry.audio else null
         val filename = batch.uniqueFilename(
-            mediaCaptureTargetFilename(media, pairedAudio, batch.allItems, batch.pageTitle, entry.containerExtension, batch.convertTsToMp4),
+            mediaCaptureTargetFilename(
+                media = media,
+                pairedAudio = pairedAudio,
+                allItems = batch.allItems,
+                pageTitle = batch.pageTitle,
+                containerExtension = entry.containerExtension,
+                convertTsToMp4 = batch.convertTsToMp4,
+                activeTitle = batch.activeTitle,
+                pageUrl = batch.pageUrl
+            ),
             media
         )
         submitMediaCaptureDownload(
@@ -316,7 +332,7 @@ private fun MainActivity.runMediaCaptureBatch(batch: MediaCaptureBatch, index: I
             onRename = {
                 showMediaCaptureDownloadDialog(
                     media, entry.audio, batch.pageUrl, batch.pageTitle, batch.allItems,
-                    entry.estimatedBytes, entry.containerExtension, allowQuick = false, onDone = next
+                    entry.estimatedBytes, entry.containerExtension, allowQuick = false, activeTitle = batch.activeTitle, onDone = next
                 )
             }
         )
@@ -386,10 +402,11 @@ private fun MainActivity.showMediaCaptureDownloadDialog(
     estimatedBytes: Long?,
     containerExtension: String?,
     allowQuick: Boolean = true,
+    activeTitle: String? = null,
     onDone: () -> Unit = {}
 ) {
     resolveMediaCaptureSubtitle(media, pageUrl) { resolved ->
-        showMediaCaptureDownloadDialogReady(resolved, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension, allowQuick, onDone)
+        showMediaCaptureDownloadDialogReady(resolved, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension, allowQuick, activeTitle, onDone)
     }
 }
 
@@ -399,14 +416,16 @@ private fun mediaCaptureTargetFilename(
     allItems: List<DetectedMedia>,
     pageTitle: String,
     containerExtension: String?,
-    convertTsToMp4: Boolean
+    convertTsToMp4: Boolean,
+    activeTitle: String? = null,
+    pageUrl: String? = null
 ): String {
     val realExtension = if (isMediaCaptureManifestBased(media)) {
         StreamOutputNaming.suggestedExtension(
             containerExtension, media.format.equals("DASH", true), pairedAudio != null, media.kind == MediaKind.AUDIO, convertTsToMp4
         )
     } else null
-    val baseFilename = suggestMediaCaptureFilename(media, pageTitle, realExtension)
+    val baseFilename = suggestMediaCaptureFilename(media, pageTitle, realExtension, activeTitle = activeTitle, pageUrl = pageUrl)
     return if (pairedAudio != null && compatibleAudioTracks(media, allItems).size > 1) {
         val audioSuffix = audioTrackName(pairedAudio)?.replace(Regex("[/\\\\:*?\"<>|]"), "_")?.trim()
         if (audioSuffix.isNullOrBlank()) baseFilename else withFilenameSuffix(baseFilename, audioSuffix)
@@ -422,6 +441,7 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
     estimatedBytes: Long?,
     containerExtension: String?,
     allowQuick: Boolean,
+    activeTitle: String?,
     onDone: () -> Unit
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -432,7 +452,16 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
     val isAudioPrimary = media.kind == MediaKind.AUDIO
     val convertTsToMp4 = prefs[MediaCapturePrefs.CONVERT_TS_TO_MP4]
     val pairedAudio = if (isManifestBased && !isAudioPrimary) audio else null
-    val filename = mediaCaptureTargetFilename(media, pairedAudio, allItems, pageTitle, containerExtension, convertTsToMp4)
+    val filename = mediaCaptureTargetFilename(
+        media = media,
+        pairedAudio = pairedAudio,
+        allItems = allItems,
+        pageTitle = pageTitle,
+        containerExtension = containerExtension,
+        convertTsToMp4 = convertTsToMp4,
+        activeTitle = activeTitle,
+        pageUrl = pageUrl
+    )
     val knownLengthBytes = media.sizeBytes?.takeIf { it > 0L }
     val fileSizeDisplayOverride = if (isManifestBased && knownLengthBytes == null) {
         estimatedBytes?.takeIf { it > 0L }?.let { getString(R.string.download_dialog_file_size_estimated, formatFileSize(it)) }

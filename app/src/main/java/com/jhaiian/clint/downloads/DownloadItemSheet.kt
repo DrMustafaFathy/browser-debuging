@@ -93,6 +93,9 @@ internal fun DownloadItemSheet(
                 put(SheetActionId.DOWNLOAD_NEXT, SheetAction(stringResource(SheetActionId.DOWNLOAD_NEXT.label), SheetActionId.DOWNLOAD_NEXT.icon, dismissThen { ClintDownloadManager.moveToFrontOfQueue(item.id) }))
             }
             put(SheetActionId.SETTINGS, SheetAction(stringResource(SheetActionId.SETTINGS.label), SheetActionId.SETTINGS.icon, dismissThen { itemActions.onChangeSettings(item) }))
+            if (item.isTorrent) {
+                put(SheetActionId.TORRENT_FILES, SheetAction(stringResource(SheetActionId.TORRENT_FILES.label), SheetActionId.TORRENT_FILES.icon, dismissThen { itemActions.onSelectTorrentFiles(item) }))
+            }
             if (item.mega == null && !item.isTorrent) {
                 put(SheetActionId.UPDATE_LINK, SheetAction(stringResource(SheetActionId.UPDATE_LINK.label), SheetActionId.UPDATE_LINK.icon, dismissThen { itemActions.onUpdateLink(item) }))
                 put(SheetActionId.UPDATE_LINK_BROWSER, SheetAction(stringResource(SheetActionId.UPDATE_LINK_BROWSER.label), SheetActionId.UPDATE_LINK_BROWSER.icon, dismissThen { itemActions.onUpdateLinkInBrowser(item) }))
@@ -108,7 +111,13 @@ internal fun DownloadItemSheet(
             put(SheetActionId.LOG, SheetAction(stringResource(SheetActionId.LOG.label), SheetActionId.LOG.icon, dismissThen(onViewLog)))
         }
     }
-    val actions = LocalDownloadAppearance.current.sheetActions.mapNotNull { available[it] }
+    val configuredOrder = LocalDownloadAppearance.current.sheetActions
+    val actions = buildList {
+        configuredOrder.forEach { id -> available[id]?.let(::add) }
+        if (item.isTorrent && !isComplete && SheetActionId.TORRENT_FILES !in configuredOrder) {
+            available[SheetActionId.TORRENT_FILES]?.let { add(0, it) }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

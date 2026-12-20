@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -36,6 +37,7 @@ enum class SheetActionId(@StringRes val label: Int, val icon: ImageVector) {
     RENAME(R.string.downloads_sheet_rename, Icons.Filled.Edit),
     DOWNLOAD_NEXT(R.string.downloads_sheet_download_next, Icons.Filled.VerticalAlignTop),
     SETTINGS(R.string.downloads_sheet_settings, Icons.Filled.Tune),
+    TORRENT_FILES(R.string.torrent_select_files_action, Icons.Filled.Checklist),
     UPDATE_LINK(R.string.downloads_sheet_update_link, Icons.Filled.Link),
     UPDATE_LINK_BROWSER(R.string.downloads_sheet_update_link_browser, Icons.Filled.Language),
     REDOWNLOAD(R.string.downloads_sheet_redownload, Icons.Filled.Refresh),

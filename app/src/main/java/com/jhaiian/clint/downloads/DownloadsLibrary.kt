@@ -28,11 +28,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -60,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
+import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.formatFileSize
 import kotlinx.coroutines.launch
@@ -117,12 +117,12 @@ internal fun DownloadsLibraryContent(
     Column(Modifier.fillMaxSize()) {
         if (items.isNotEmpty()) {
             LibraryFilterRow(
+                state = state,
+                prefs = prefs,
                 kindCounts = kindCounts,
                 total = items.size,
                 selected = kind,
-                viewMode = state.libraryViewMode,
-                onSelect = { state.libraryKind = it },
-                onOpenViewModes = { state.libraryViewModeDialogOpen = true }
+                onSelect = { state.libraryKind = it }
             )
         }
         if (visible.isEmpty()) {
@@ -148,20 +148,6 @@ internal fun DownloadsLibraryContent(
                 onRemove = onRemove
             )
         }
-    }
-
-    if (state.libraryViewModeDialogOpen) {
-        LibraryViewModeDialog(
-            current = state.libraryViewMode,
-            onDismiss = { state.libraryViewModeDialogOpen = false },
-            onSelect = { mode ->
-                state.libraryViewModeDialogOpen = false
-                if (!morph.morphTo(mode)) {
-                    state.libraryViewMode = mode
-                    LibraryViewModeStore.save(prefs, mode)
-                }
-            }
-        )
     }
 }
 
@@ -388,15 +374,20 @@ internal fun kindLabel(kind: DownloadFileKind): String = stringResource(
 
 @Composable
 private fun LibraryFilterRow(
+    state: DownloadsUiState,
+    prefs: SharedPreferences,
     kindCounts: Map<DownloadFileKind, Int>,
     total: Int,
     selected: DownloadFileKind?,
-    viewMode: LibraryViewMode,
-    onSelect: (DownloadFileKind?) -> Unit,
-    onOpenViewModes: () -> Unit
+    onSelect: (DownloadFileKind?) -> Unit
 ) {
     val colors = LocalClintColors.current
     val kinds = DownloadFileKind.values().filter { (kindCounts[it] ?: 0) > 0 || it == selected }
+    fun applySort(key: DownloadSortKey, order: ListSortOrder) {
+        state.sortKey = key
+        state.sortOrder = order
+        DownloadAppearance.saveSort(prefs, key, order)
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             modifier = Modifier.weight(1f),
@@ -414,11 +405,25 @@ private fun LibraryFilterRow(
                 }
             }
         }
-        IconButton(onClick = onOpenViewModes, modifier = Modifier.padding(end = 6.dp)) {
-            Icon(
-                if (viewMode.isGrid) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
-                contentDescription = stringResource(R.string.downloads_view_mode),
-                tint = colors.iconTint
+        Box(modifier = Modifier.padding(end = 6.dp)) {
+            IconButton(onClick = { state.sortMenuOpen = true }) {
+                Icon(
+                    Icons.Filled.SwapVert,
+                    contentDescription = stringResource(R.string.downloads_sort),
+                    tint = colors.iconTint
+                )
+            }
+            DownloadsSortMenu(
+                expanded = state.sortMenuOpen,
+                onDismiss = { state.sortMenuOpen = false },
+                sortKey = state.sortKey,
+                sortOrder = state.sortOrder,
+                onSortByName = { applySort(DownloadSortKey.NAME, defaultSortOrder(DownloadSortKey.NAME)) },
+                onSortByDate = { applySort(DownloadSortKey.DATE, defaultSortOrder(DownloadSortKey.DATE)) },
+                onSortBySize = { applySort(DownloadSortKey.SIZE, defaultSortOrder(DownloadSortKey.SIZE)) },
+                onSortByStatus = { applySort(DownloadSortKey.STATUS, defaultSortOrder(DownloadSortKey.STATUS)) },
+                onSortAscending = { applySort(state.sortKey, ListSortOrder.ASCENDING) },
+                onSortDescending = { applySort(state.sortKey, ListSortOrder.DESCENDING) }
             )
         }
     }

@@ -366,7 +366,8 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                             onCopyFilename = { item -> copyFileName(item) },
                             onCopyPath = { item -> copyFilePath(item) },
                             onProperties = { item -> uiState.propertiesItem = item },
-                            onPlayWithLucky = { item -> playWithLucky(item) }
+                            onPlayWithLucky = { item -> playWithLucky(item) },
+                            onSelectTorrentFiles = { item -> uiState.torrentFilesItem = item }
                         ),
                         onAddClick = { uiState.manualDownloadDialogOpen = true },
                         onPasteClick = { downloadFromClipboard() },
@@ -454,7 +455,9 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
 
     override fun onResume() {
         super.onResume()
-        uiState.appearance = DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(this))
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        uiState.libraryViewMode = LibraryViewModeStore.load(prefs)
+        uiState.appearance = DownloadAppearance.read(prefs)
         ClintDownloadManager.resumeTimeoutPaused(this)
     }
 
@@ -526,7 +529,10 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
         uiState.manualDownloadDialogOpen = true
     }
 
-    private fun clipboardText(): String? {
+    internal fun extractClipboardLink(rawText: String?): String? =
+        rawText?.let { CLIPBOARD_LINK_REGEX.find(it)?.value?.trimEnd('.', ',', ';', ':', '!', '?') }
+
+    internal fun clipboardText(): String? {
         val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
         if (clip.itemCount == 0) return null
         return clip.getItemAt(0).coerceToText(this)?.toString()

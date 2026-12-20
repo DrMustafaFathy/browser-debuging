@@ -19,4 +19,10 @@
     <string name="torrent_error_metadata_failed">Could not retrieve torrent metadata.</string>
     <string name="torrent_error_start_failed">Failed to start torrent download.</string>
     <string name="torrent_error_no_files_selected">Select at least one file to download.</string>
+    <string name="torrent_select_files_action">Select files</string>
+    <string name="torrent_select_files_title">Torrent files</string>
+    <string name="torrent_select_files_save">Apply</string>
+    <string name="torrent_select_files_updated">File selection updated</string>
+    <string name="torrent_select_files_unavailable">File list is not available yet.</string>
+    <string name="download_notification_dismiss">Dismiss</string>
 </resources>

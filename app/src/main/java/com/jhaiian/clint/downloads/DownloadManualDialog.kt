@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.downloads.torrent.TorrentLinkParser
 import com.jhaiian.clint.downloads.torrent.TorrentPreviewRequest
+import com.jhaiian.clint.downloads.ytdlp.YtFbUrlMatcher
 import com.jhaiian.clint.mediacapture.DetectedMedia
 import com.jhaiian.clint.mediacapture.HlsSegmentEstimator
 import com.jhaiian.clint.mediacapture.ManifestType
@@ -407,6 +410,39 @@ fun DownloadManualDialog(
         if (!prefillUrl.isNullOrBlank()) doFetch()
     }
 
+    fun pasteFromClipboard() {
+        val raw = activity.clipboardText()
+        val magnet = TorrentLinkParser.extractMagnetUri(raw)
+        if (magnet != null) {
+            urlError = null
+            activity.uiState.torrentPreviewRequest = TorrentPreviewRequest(sourceUri = magnet)
+            activity.uiState.manualDownloadDialogOpen = false
+            return
+        }
+        val matchedYtFb = YtFbUrlMatcher.extract(raw)
+        if (matchedYtFb != null) {
+            urlError = null
+            val ua = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull().orEmpty()
+            activity.uiState.ytDlpPickerRequest = YtDlpPickerRequest(
+                url = matchedYtFb.url,
+                cookies = "",
+                userAgent = ua,
+                referer = matchedYtFb.url
+            )
+            activity.uiState.manualDownloadDialogOpen = false
+            return
+        }
+        val extracted = activity.extractClipboardLink(raw)
+        if (extracted == null) {
+            urlError = context.getString(R.string.download_clipboard_no_link)
+            return
+        }
+        url = extracted
+        urlError = null
+        resetFetchState()
+        doFetch()
+    }
+
     val compact = remember {
         prefs[DownloadSettingsKeys.DOWNLOAD_DIALOG_UI] == DownloadSettingsKeys.DIALOG_UI_COMPACT
     }
@@ -492,16 +528,18 @@ fun DownloadManualDialog(
                 ),
                 horizontalArrangement = Arrangement.End
             ) {
-                val addEnabled = isFetched && !isFetching && url.isNotBlank() && !scheduleEnabled
-                TextButton(onClick = { submitManual(startPaused = true) }, enabled = addEnabled, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                    Text(
-                        stringResource(R.string.action_add),
-                        color = if (addEnabled) colors.primary else colors.secondaryText,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = footerTextSize
-                    )
+                if (isFetched) {
+                    val addEnabled = !isFetching && url.isNotBlank() && !scheduleEnabled
+                    TextButton(onClick = { submitManual(startPaused = true) }, enabled = addEnabled, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
+                        Text(
+                            stringResource(R.string.action_add),
+                            color = if (addEnabled) colors.primary else colors.secondaryText,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = footerTextSize
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onDismiss, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
                     Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium, fontSize = footerTextSize)
                 }
@@ -533,6 +571,8 @@ fun DownloadManualDialog(
             CompactManualDownloadContent(
                 url = url, onUrlChange = { url = it; urlError = null; resetFetchState() },
                 urlError = urlError, isFetching = isFetching,
+                isFetched = isFetched,
+                onPasteClick = ::pasteFromClipboard,
                 filename = filename, onFilenameChange = { filename = it },
                 extension = extension, onExtensionChange = { extension = it },
                 fileSizeText = fileSizeText,
@@ -574,12 +614,25 @@ fun DownloadManualDialog(
                         label = { Text(stringResource(R.string.download_manual_url_hint)) },
                         singleLine = true,
                         isError = urlError != null,
-                        trailingIcon = if (isFetching) { { CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp) } } else null,
+                        trailingIcon = {
+                            if (isFetching) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp)
+                            } else {
+                                IconButton(onClick = ::pasteFromClipboard) {
+                                    Icon(
+                                        Icons.Filled.ContentPaste,
+                                        contentDescription = stringResource(R.string.download_clipboard_fab_desc),
+                                        tint = colors.iconTint
+                                    )
+                                }
+                            }
+                        },
                         supportingText = urlError?.let { err -> { Text(err, color = colors.colorError) } }
                     )
                 }
             }
 
+            if (isFetched) {
             DialogSectionLabel(stringResource(R.string.download_dialog_section_file))
             SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
                 Column(Modifier.padding(12.dp)) {
@@ -794,6 +847,7 @@ fun DownloadManualDialog(
                         )
                     }
                 }
+            }
             }
         }
         }

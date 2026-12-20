@@ -49,6 +49,7 @@ class DownloadsUiState : SelectionState<Int>() {
     var ytDlpPickerRequest by mutableStateOf<YtDlpPickerRequest?>(null)
     var ytDlpEngineDialogOpen by mutableStateOf(false)
     var torrentPreviewRequest by mutableStateOf<TorrentPreviewRequest?>(null)
+    var torrentFilesItem by mutableStateOf<DownloadItem?>(null)
 
     var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
     var conflictDialogRequest by mutableStateOf<DownloadConflictDialogRequest?>(null)

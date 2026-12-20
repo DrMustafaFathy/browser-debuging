@@ -22,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ fun TorrentPreviewDialog(
     var metadata by remember(request) { mutableStateOf<TorrentMetadata?>(null) }
     var selectedIndices by remember(request) { mutableStateOf<Set<Int>>(emptySet()) }
     var retryToken by remember(request) { mutableStateOf(0) }
+    var handedOffToDownload by remember(request) { mutableStateOf(false) }
 
     LaunchedEffect(request, retryToken) {
         loading = true
@@ -83,6 +85,14 @@ fun TorrentPreviewDialog(
     }
 
     val currentMeta = metadata
+    DisposableEffect(currentMeta?.infoHash) {
+        val hashToRelease = currentMeta?.infoHash
+        onDispose {
+            if (!handedOffToDownload && hashToRelease != null) {
+                TorrentEngine.releasePreview(hashToRelease)
+            }
+        }
+    }
     val selectedBytes = remember(currentMeta, selectedIndices) {
         currentMeta?.files?.filter { it.index in selectedIndices }?.sumOf { it.sizeBytes } ?: 0L
     }
@@ -103,6 +113,7 @@ fun TorrentPreviewDialog(
                         enabled = canDownload,
                         onClick = {
                             if (currentMeta != null && selectedIndices.isNotEmpty()) {
+                                handedOffToDownload = true
                                 onStartDownload(currentMeta, selectedIndices.sorted())
                             }
                         }

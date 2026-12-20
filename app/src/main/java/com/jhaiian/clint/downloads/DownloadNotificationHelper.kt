@@ -35,6 +35,7 @@ internal object DownloadNotificationHelper {
     private const val REPOST_DELAY_MS = 1500L
 
     private val lastProgressPostAt = ConcurrentHashMap<Int, Long>()
+    private val dismissedProgressIds = ConcurrentHashMap.newKeySet<Int>()
     private val recentPosts = ArrayDeque<Long>()
 
     private fun recordPost(enforceLimit: Boolean): Boolean = synchronized(recentPosts) {
@@ -55,6 +56,7 @@ internal object DownloadNotificationHelper {
     }
 
     private fun shouldPostProgress(id: Int): Boolean {
+        if (id in dismissedProgressIds) return false
         val now = SystemClock.elapsedRealtime()
         val last = lastProgressPostAt[id]
         if (last != null && now - last < PROGRESS_NOTIFY_INTERVAL_MS) return false
@@ -62,6 +64,16 @@ internal object DownloadNotificationHelper {
         if (!takeGlobalSlot(force = false)) return false
         lastProgressPostAt[id] = now
         return true
+    }
+
+    fun dismissProgressNotification(context: Context, id: Int) {
+        dismissedProgressIds.add(id)
+        lastProgressPostAt.remove(id)
+        context.getSystemService(NotificationManager::class.java).cancel(id)
+    }
+
+    fun clearDismissed(id: Int) {
+        dismissedProgressIds.remove(id)
     }
 
     fun showProgressNotificationThrottled(context: Context, item: DownloadItem) {
@@ -133,7 +145,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun showQueuedNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         val builder = NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
@@ -147,18 +159,19 @@ internal object DownloadNotificationHelper {
             .setProgress(0, 0, false)
         if (appearance(context).notifActions) {
             builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+            builder.addAction(0, context.getString(R.string.download_notification_dismiss), dismissPendingIntent(context, item.id))
         }
         nm.notify(item.id, builder.build())
     }
 
     fun showProgressNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         takeGlobalSlot(force = true)
         postProgressNotification(context, item)
     }
 
     private fun postProgressNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         val appearance = appearance(context)
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -274,15 +287,18 @@ internal object DownloadNotificationHelper {
             builder.setProgress(100, progress, indeterminate)
         }
 
-        if (showPause && appearance.notifActions) {
-            builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+        if (appearance.notifActions) {
+            if (showPause) {
+                builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+            }
+            builder.addAction(0, context.getString(R.string.download_notification_dismiss), dismissPendingIntent(context, item.id))
         }
 
         nm.notify(item.id, builder.build())
     }
 
     fun showAllocationNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         val pct = item.allocationProgress
@@ -305,13 +321,13 @@ internal object DownloadNotificationHelper {
     }
 
     fun showCopyingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         takeGlobalSlot(force = true)
         postCopyingTempNotification(context, item)
     }
 
     private fun postCopyingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
         val progress = item.copyProgress
@@ -329,7 +345,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun showDeletingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ClintDownloadManager.isRemoved(item.id) || item.id in dismissedProgressIds) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
@@ -450,6 +466,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun showCompleteNotification(context: Context, item: DownloadItem) {
+        dismissedProgressIds.remove(item.id)
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
         if (item.file == null && item.contentUri == null) {
@@ -494,6 +511,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun showFailedNotification(context: Context, item: DownloadItem) {
+        dismissedProgressIds.remove(item.id)
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
         if (!isPushEnabled(context)) {
@@ -585,9 +603,14 @@ internal object DownloadNotificationHelper {
             builder.setStyle(Notification.BigTextStyle().bigText(contentText))
         }
 
-        if (showPause && appearance.notifActions) {
+        if (appearance.notifActions) {
+            if (showPause) {
+                builder.addAction(
+                    liveAction(context, android.R.drawable.ic_media_pause, R.string.action_pause, pausePendingIntent(context, item.id))
+                )
+            }
             builder.addAction(
-                liveAction(context, android.R.drawable.ic_media_pause, R.string.action_pause, pausePendingIntent(context, item.id))
+                liveAction(context, android.R.drawable.ic_menu_close_clear_cancel, R.string.download_notification_dismiss, dismissPendingIntent(context, item.id))
             )
         }
 
@@ -625,6 +648,16 @@ internal object DownloadNotificationHelper {
             context, id,
             Intent(context, DownloadActionReceiver::class.java).apply {
                 action = DownloadActionReceiver.ACTION_RESUME
+                putExtra(DownloadActionReceiver.EXTRA_ID, id)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun dismissPendingIntent(context: Context, id: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, id xor 0x40000000,
+            Intent(context, DownloadActionReceiver::class.java).apply {
+                action = DownloadActionReceiver.ACTION_DISMISS
                 putExtra(DownloadActionReceiver.EXTRA_ID, id)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

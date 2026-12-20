@@ -2,9 +2,9 @@ package com.jhaiian.clint.settings.downloads
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LinearScale
@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Splitscreen
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import com.jhaiian.clint.R
@@ -38,8 +39,16 @@ object DownloadAppearanceSettings {
     val LIVE_STATS = SettingSpec(R.string.download_appearance_live_stats_title, Icons.Filled.Speed, R.string.download_appearance_live_stats_summary)
     val ITEM_GRAPH = SettingSpec(R.string.download_appearance_item_graph_title, Icons.AutoMirrored.Filled.ShowChart, R.string.download_appearance_item_graph_summary)
     val TOTAL_GRAPH = SettingSpec(R.string.download_appearance_total_graph_title, Icons.AutoMirrored.Filled.ShowChart, R.string.download_appearance_total_graph_summary)
+    val VIEW_MODE = SettingSpec(
+        R.string.downloads_view_mode, Icons.Filled.GridView,
+        keywords = listOf(
+            R.string.downloads_view_mode_grid,
+            R.string.downloads_view_mode_list,
+            R.string.downloads_view_mode_list_extra_small
+        )
+    )
     val SORT = SettingSpec(
-        R.string.download_appearance_sort_title, Icons.AutoMirrored.Filled.Sort,
+        R.string.download_appearance_sort_title, Icons.Filled.SwapVert,
         keywords = listOf(R.string.downloads_sort_by_date, R.string.downloads_sort_by_name, R.string.downloads_sort_by_size, R.string.downloads_sort_by_status)
     )
     val TAP = SettingSpec(
@@ -64,7 +73,7 @@ object DownloadAppearanceSettings {
         R.string.download_appearance_section_layout,
         PROGRESS, DENSITY, THUMBNAIL, SPEED, ETA, SOURCE, PARTS, LIVE_STATS, ITEM_GRAPH, TOTAL_GRAPH
     )
-    val LIBRARY = SettingsGroupSpec(R.string.download_appearance_section_library, SORT, TAP, SHEET)
+    val LIBRARY = SettingsGroupSpec(R.string.download_appearance_section_library, VIEW_MODE, SORT, TAP, SHEET)
     val NOTIFICATIONS = SettingsGroupSpec(
         R.string.download_section_notifications,
         PUSH_NOTIFICATIONS, NOTIF_ACTIONS, NOTIF_SPEED, NOTIF_PROGRESS, NOTIF_QUIET, NOTIF_LIVE

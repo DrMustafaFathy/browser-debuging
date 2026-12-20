@@ -840,6 +840,33 @@ object ClintDownloadManager {
         }
     }
 
+    fun updateTorrentSelectedFiles(
+        context: Context,
+        itemId: Int,
+        selectedIndices: List<Int>,
+        fallbackWantedBytes: Long
+    ): Boolean {
+        val item = findItem(itemId) ?: return false
+        val source = item.torrent ?: return false
+        val normalized = selectedIndices.distinct().sorted()
+        if (normalized.isEmpty()) return false
+        val engineWanted = TorrentEngine.updateFileSelection(source.infoHash, normalized)
+        val wantedBytes = engineWanted?.takeIf { it > 0L } ?: fallbackWantedBytes.takeIf { it > 0L } ?: source.wantedBytes
+        val updatedSource = source.copy(
+            selectedIndices = normalized,
+            wantedBytes = wantedBytes
+        )
+        updateItem(itemId) { current ->
+            current.copy(
+                torrent = updatedSource,
+                totalBytes = wantedBytes.takeIf { it > 0L } ?: current.totalBytes
+            )
+        }
+        persistCurrent(itemId)
+        DownloadLog.i(itemId, "TORRENT") { "Updated selected files: ${normalized.size}/${source.totalFileCount} wanted=$wantedBytes" }
+        return true
+    }
+
     fun redownloadItem(context: Context, item: DownloadItem) {
         DownloadLog.i(item.id, "USER") { "Redownload requested for ${item.filename}" }
         val torrent = item.torrent
@@ -1256,7 +1283,10 @@ object ClintDownloadManager {
 
     fun pause(context: Context, id: Int) = DownloadLifecycle.pause(context, id)
 
-    fun resume(context: Context, id: Int) = DownloadLifecycle.resume(context, id)
+    fun resume(context: Context, id: Int) {
+        DownloadNotificationHelper.clearDismissed(id)
+        DownloadLifecycle.resume(context, id)
+    }
 
     fun remove(context: Context, id: Int, deleteFile: Boolean = false) {
         DownloadLog.i(id, "USER") { "Removed from list" + if (deleteFile) " and file deleted" else "" }

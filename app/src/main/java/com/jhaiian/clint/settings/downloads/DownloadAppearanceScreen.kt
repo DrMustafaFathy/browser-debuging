@@ -59,6 +59,8 @@ import com.jhaiian.clint.downloads.DownloadProgressStyle
 import com.jhaiian.clint.downloads.DownloadSortKey
 import com.jhaiian.clint.downloads.DownloadTapAction
 import com.jhaiian.clint.downloads.FilterChipPill
+import com.jhaiian.clint.downloads.LibraryViewModeDialog
+import com.jhaiian.clint.downloads.LibraryViewModeStore
 import com.jhaiian.clint.downloads.LocalDownloadAppearance
 import com.jhaiian.clint.downloads.SheetActionId
 import com.jhaiian.clint.downloads.defaultSortOrder
@@ -75,6 +77,7 @@ import com.jhaiian.clint.util.get
 
 private const val DIALOG_PROGRESS = "progress"
 private const val DIALOG_DENSITY = "density"
+private const val DIALOG_VIEW_MODE = "view_mode"
 private const val DIALOG_SORT = "sort"
 private const val DIALOG_TAP = "tap"
 private const val DIALOG_SHEET = "sheet"
@@ -215,6 +218,7 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
     var version by remember { mutableIntStateOf(0) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val appearance = remember(version) { DownloadAppearance.read(prefs) }
+    val libraryViewMode = remember(version) { LibraryViewModeStore.load(prefs) }
     val liveAllowed = remember(version) { DownloadNotificationHelper.canPostLiveUpdates(activity) }
     val pushEnabled = remember(version) {
         prefs[DownloadSettingsKeys.PUSH_NOTIFICATIONS]
@@ -274,6 +278,15 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
                     title = stringResource(R.string.download_appearance_density_title), options = densityOptions, current = appearance.density.name,
                     onConfirm = { picked -> save { putString(DownloadAppearanceKeys.DENSITY, picked) } },
                     onDismiss = { dialog = null }
+                )
+                DIALOG_VIEW_MODE -> LibraryViewModeDialog(
+                    current = libraryViewMode,
+                    onDismiss = { dialog = null },
+                    onSelect = { mode ->
+                        LibraryViewModeStore.save(prefs, mode)
+                        version++
+                        dialog = null
+                    }
                 )
                 DIALOG_SORT -> HomepageChoiceDialog(
                     title = stringResource(R.string.download_appearance_sort_title), options = sortOptions, current = appearance.sortKey.name,
@@ -370,6 +383,12 @@ fun DownloadAppearancePane(activity: SettingsActivity) {
         }
 
         SettingsGroup(DownloadAppearanceSettings.LIBRARY) {
+            SettingsRow(
+                DownloadAppearanceSettings.VIEW_MODE,
+                onClick = { dialog = DIALOG_VIEW_MODE },
+                summary = stringResource(libraryViewMode.label)
+            )
+            RowDivider(colors.divider)
             SettingsRow(
                 DownloadAppearanceSettings.SORT,
                 onClick = { dialog = DIALOG_SORT },

@@ -120,7 +120,8 @@ data class DownloadItemActions(
     val onCopyFilename: (DownloadItem) -> Unit,
     val onCopyPath: (DownloadItem) -> Unit,
     val onProperties: (DownloadItem) -> Unit,
-    val onPlayWithLucky: (DownloadItem) -> Unit = {}
+    val onPlayWithLucky: (DownloadItem) -> Unit = {},
+    val onSelectTorrentFiles: (DownloadItem) -> Unit = {}
 )
 
 @Composable

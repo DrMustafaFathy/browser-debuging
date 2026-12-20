@@ -22,7 +22,6 @@ import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.ClintRadioButton
 import com.jhaiian.clint.ui.theme.LocalClintColors
-import com.jhaiian.clint.util.get
 
 enum class LibraryViewMode(val key: String, val label: Int) {
     GRID("grid", R.string.downloads_view_mode_grid),
@@ -39,17 +38,16 @@ enum class LibraryViewMode(val key: String, val label: Int) {
     val isGrid: Boolean get() = this == GRID || this == GRID_SMALL || this == GRID_EXTRA_SMALL
 
     companion object {
-        val Default = GRID_SMALL
+        val Default = LIST_EXTRA_SMALL
 
         fun fromKey(key: String?): LibraryViewMode = entries.firstOrNull { it.key == key } ?: Default
     }
 }
 
-internal object LibraryViewModeStore {
+object LibraryViewModeStore {
     fun load(prefs: SharedPreferences): LibraryViewMode {
         prefs.getString(DownloadSettingsKeys.PREF_LIBRARY_VIEW_MODE, null)?.let { return LibraryViewMode.fromKey(it) }
-        val legacyGrid = prefs[DownloadSettingsKeys.LIBRARY_GRID]
-        return if (legacyGrid) LibraryViewMode.GRID_SMALL else LibraryViewMode.LIST_SMALL
+        return LibraryViewMode.LIST_EXTRA_SMALL
     }
 
     fun save(prefs: SharedPreferences, mode: LibraryViewMode) {
@@ -58,7 +56,7 @@ internal object LibraryViewModeStore {
 }
 
 @Composable
-internal fun LibraryViewModeDialog(
+fun LibraryViewModeDialog(
     current: LibraryViewMode,
     onDismiss: () -> Unit,
     onSelect: (LibraryViewMode) -> Unit

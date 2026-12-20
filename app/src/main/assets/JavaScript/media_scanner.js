@@ -68,6 +68,163 @@
       return s.length > 40 ? "" : s;
     }
 
+    var GENERIC_TITLE_RE = /^(?:facebook|fb|watch|reels?|videos?|home|play|pause|mute|unmute|muted|fullscreen|exit fullscreen|video player|media player|audio player|loading\.{0,3}|untitled|document|about:blank|instagram|tiktok|twitter|x|youtube|shorts|original audio|see more|see less|follow|following|like|liked|comment|comments|share|save|more|live|hd|sd|ad|sponsored|suggested for you)$/i;
+    var NOTIF_PREFIX_RE = /^\(\d+\+?\)\s*/;
+    var SITE_SUFFIX_RE = /\s+(?:[|\-–—•·]\s*(?:facebook|facebook watch|reels?|instagram|tiktok|youtube|twitter|x|vimeo|dailymotion|reddit|twitch)|on\s+(?:facebook|instagram|tiktok|x|twitter))\s*$/i;
+    var STAT_ONLY_RE = /^(?:[\d.,]+[kmbt]?|\d+\s*[smhdwy]|just now|yesterday|today|\d+:\d+(?::\d+)?)$/i;
+
+    function cleanTitle(v, stripSiteSuffix) {
+      if (v === null || v === undefined) return "";
+      var raw = String(v).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, " ");
+      var lines = raw.split(/[\r\n]+/);
+      var chosen = "";
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].replace(/\s+/g, " ").trim();
+        if (!line) continue;
+        line = line.replace(NOTIF_PREFIX_RE, "").trim();
+        if (stripSiteSuffix) line = line.replace(SITE_SUFFIX_RE, "").trim();
+        if (!line || line.length < 2) continue;
+        if (GENERIC_TITLE_RE.test(line)) continue;
+        if (STAT_ONLY_RE.test(line)) continue;
+        if (/^https?:\/\//i.test(line)) continue;
+        if (/^video\s+by\s+/i.test(line)) continue;
+        chosen = line;
+        break;
+      }
+      if (!chosen) return "";
+      if (chosen.length > 120) {
+        var cut = chosen.slice(0, 120);
+        var lastSpace = cut.lastIndexOf(" ");
+        chosen = (lastSpace >= 60 ? cut.slice(0, lastSpace) : cut).trim();
+      }
+      return chosen;
+    }
+
+    function readMetaContent(selector) {
+      try {
+        var el = document.querySelector(selector);
+        return el ? (el.getAttribute("content") || "") : "";
+      } catch (e) { return ""; }
+    }
+
+    function isNoiseAncestor(el, boundary) {
+      var cur = el;
+      while (cur && cur !== boundary && cur.nodeType === 1) {
+        var tag = cur.tagName;
+        if (tag === "BUTTON" || tag === "NAV" || tag === "HEADER" || tag === "FOOTER" || tag === "SCRIPT" || tag === "STYLE") {
+          return true;
+        }
+        var role = (cur.getAttribute("role") || "").toLowerCase();
+        if (role === "button" || role === "navigation" || role === "banner") return true;
+        var aria = (cur.getAttribute("aria-label") || "").toLowerCase();
+        if (aria && /(?:like|react|comment|share|menu|close|more options|search|notification|back|mute|unmute|pause|play|fullscreen|seek|volume|settings)/i.test(aria)) {
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function pickBestText(container, selectors, minLen, maxLen) {
+      if (!container) return "";
+      var fallbackShort = "";
+      for (var i = 0; i < selectors.length; i++) {
+        var nodes;
+        try { nodes = container.querySelectorAll(selectors[i]); } catch (e) { continue; }
+        for (var j = 0; j < nodes.length && j < 25; j++) {
+          var n = nodes[j];
+          if (isNoiseAncestor(n, container)) continue;
+          if (n.tagName === "A" && selectors[i].indexOf("dir=") >= 0) continue;
+          var txt = (n.textContent || "").trim();
+          if (!txt || txt.length > maxLen) continue;
+          var cleaned = cleanTitle(txt, false);
+          if (!cleaned) continue;
+          if (cleaned.length >= minLen) return cleaned;
+          if (!fallbackShort && cleaned.length >= 4) fallbackShort = cleaned;
+        }
+      }
+      return fallbackShort;
+    }
+
+    function extractFacebookCaption(videoEl) {
+      var direct = cleanTitle(videoEl.getAttribute("aria-label") || "", false) ||
+        cleanTitle(videoEl.getAttribute("title") || "", false);
+      if (direct && direct.length >= 4) return direct;
+
+      var specificSelectors = [
+        "[data-ad-preview='message']",
+        "[data-ad-comet-preview='message']",
+        "[data-testid='post_message']",
+        "[data-sigil='m-feed-story-body']",
+        "[data-ft] p",
+        "figcaption",
+        "h1",
+        "h2"
+      ];
+      var genericSelectors = ["div[dir='auto']", "span[dir='auto']"];
+
+      var node = videoEl.parentElement;
+      for (var depth = 0; node && node !== document.body && depth < 12; depth++) {
+        var role = (node.getAttribute("role") || "").toLowerCase();
+        var isCard = role === "article" || role === "dialog" || role === "main" ||
+          node.hasAttribute("data-ft") || node.hasAttribute("data-sigil") || depth >= 4;
+        if (isCard) {
+          var found = pickBestText(node, specificSelectors, 4, 600);
+          if (found) return found;
+          if (role === "article" || role === "dialog" || depth >= 6) {
+            found = pickBestText(node, genericSelectors, 8, 500);
+            if (found) return found;
+          }
+          if (role === "article" || role === "dialog") break;
+        }
+        node = node.parentElement;
+      }
+
+      return cleanTitle(readMetaContent("meta[property='og:title']"), true) ||
+        cleanTitle(readMetaContent("meta[property='og:description']"), true) ||
+        cleanTitle(readMetaContent("meta[name='twitter:title']"), true) ||
+        cleanTitle(readMetaContent("meta[name='description']"), true) ||
+        cleanTitle(document.title, true);
+    }
+
+    function extractGeneralVideoTitle(videoEl) {
+      var direct = cleanTitle(videoEl.getAttribute("data-title") || "", false) ||
+        cleanTitle(videoEl.getAttribute("data-name") || "", false) ||
+        cleanTitle(videoEl.getAttribute("aria-label") || "", false) ||
+        cleanTitle(videoEl.getAttribute("title") || "", false);
+      if (direct && direct.length >= 3) return direct;
+
+      var localSelectors = [
+        "figcaption",
+        "[itemprop='name']",
+        "h1",
+        "h2",
+        "[class*='video-title' i]",
+        "[class*='video_title' i]",
+        "[class*='caption' i]",
+        "h3",
+        "[class*='title' i]"
+      ];
+      var node = videoEl.parentElement;
+      for (var depth = 0; node && node !== document.body && depth < 7; depth++) {
+        var found = pickBestText(node, localSelectors, 3, 240);
+        if (found) return found;
+        var tag = node.tagName;
+        if (tag === "FIGURE" || tag === "ARTICLE") break;
+        node = node.parentElement;
+      }
+
+      var h1 = document.querySelector("h1");
+      var h1Title = h1 ? cleanTitle(h1.textContent || "", false) : "";
+      if (h1Title) return h1Title;
+
+      return cleanTitle(readMetaContent("meta[property='og:title']"), true) ||
+        cleanTitle(readMetaContent("meta[name='twitter:title']"), true) ||
+        cleanTitle(readMetaContent("meta[itemprop='name']"), true) ||
+        cleanTitle(readMetaContent("meta[property='og:description']"), true) ||
+        cleanTitle(document.title, true);
+    }
+
     function add(out, raw, hint, label, lang, fromTrack) {
       if (sentCount + out.length >= MAX_ITEMS) return;
       var u = absolute(raw);
@@ -274,7 +431,7 @@
     }
 
     function reportActiveVideo() {
-      if (!isFacebookHost() || typeof bridge.reportActiveVideo !== "function") return;
+      if (window !== window.top || typeof bridge.reportActiveVideo !== "function") return;
       try {
         var videos = document.querySelectorAll("video");
         if (!videos.length) return;
@@ -312,7 +469,7 @@
           pushSrc(children[j].getAttribute("data-src"));
         }
         var poster = absolute(best.getAttribute("poster")) || "";
-        var title = cleanLabel(best.getAttribute("aria-label") || best.getAttribute("title") || document.title || "");
+        var title = isFacebookHost() ? extractFacebookCaption(best) : extractGeneralVideoTitle(best);
         var payload = {
           f: location.href,
           srcs: srcs,
@@ -321,7 +478,7 @@
           w: best.videoWidth || 0,
           h: best.videoHeight || 0
         };
-        var sig = payload.f + "|" + srcs.join(",") + "|" + poster + "|" + payload.w + "x" + payload.h;
+        var sig = payload.f + "|" + srcs.join(",") + "|" + poster + "|" + title + "|" + payload.w + "x" + payload.h;
         if (sig === lastActiveSig) return;
         lastActiveSig = sig;
         bridge.reportActiveVideo(stringify(payload));
@@ -329,7 +486,7 @@
     }
 
     function scheduleActiveVideo(delay) {
-      if (!isFacebookHost() || activeTimer) return;
+      if (window !== window.top || activeTimer) return;
       activeTimer = setTimeout(function () {
         activeTimer = 0;
         reportActiveVideo();
@@ -392,7 +549,7 @@
         scanPlayers(out);
       } catch (e) {}
       report(out);
-      if (isFacebookHost()) reportActiveVideo();
+      reportActiveVideo();
     }
 
     function schedule(delay, full) {
@@ -422,10 +579,11 @@
         attributeFilter: ["src", "data-src", "href"]
       });
       document.addEventListener("loadstart", function () { schedule(500, false); }, true);
+      ["play", "playing", "loadedmetadata"].forEach(function (ev) {
+        document.addEventListener(ev, function () { scheduleActiveVideo(500); }, true);
+      });
       if (isFacebookHost()) {
-        ["play", "playing", "pause", "loadedmetadata"].forEach(function (ev) {
-          document.addEventListener(ev, function () { scheduleActiveVideo(500); }, true);
-        });
+        document.addEventListener("pause", function () { scheduleActiveVideo(500); }, true);
         window.addEventListener("scroll", function () { scheduleActiveVideo(600); }, { passive: true, capture: true });
       }
     }

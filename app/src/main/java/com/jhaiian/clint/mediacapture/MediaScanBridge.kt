@@ -55,15 +55,22 @@ class MediaScanBridge(
             }
         }
         val poster = json.optString("poster").takeIf { it.isNotBlank() }.orEmpty()
-        val title = json.optString("title").takeIf { it.isNotBlank() }.orEmpty()
+        val rawTitle = json.optString("title").trim().take(240)
         val width = json.optInt("w", 0).takeIf { it > 0 }
         val height = json.optInt("h", 0).takeIf { it > 0 }
         val sourceKey = PageMediaIdentity.canonicalKey(pageUrl)
             ?: srcs.firstOrNull { FacebookMediaFilter.isHttpUrl(it) }?.let { FacebookMediaFilter.stripRangeParams(it) }
             ?: poster.takeIf { it.isNotBlank() }
-            ?: "${width ?: 0}x${height ?: 0}:$title"
+            ?: "${width ?: 0}x${height ?: 0}:$rawTitle"
         val now = System.currentTimeMillis()
         val previous = MediaCaptureStore.activeContextFor(tabId)
+        val title = if (rawTitle.isNotBlank()) {
+            rawTitle
+        } else if (previous != null && previous.sourceKey == sourceKey) {
+            previous.title
+        } else {
+            ""
+        }
         val switchedAt = if (previous == null || previous.sourceKey != sourceKey) now else previous.switchedAtMillis
         MediaCaptureStore.updateActiveContext(
             tabId,

@@ -10,9 +10,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +36,8 @@ internal fun CompactManualDownloadContent(
     onUrlChange: (String) -> Unit,
     urlError: String?,
     isFetching: Boolean,
+    isFetched: Boolean,
+    onPasteClick: () -> Unit,
     filename: String,
     onFilenameChange: (String) -> Unit,
     extension: String,
@@ -86,12 +89,22 @@ internal fun CompactManualDownloadContent(
                     modifier = Modifier.padding(start = 10.dp).size(18.dp),
                     color = colors.primary, strokeWidth = 2.dp
                 )
+            } else {
+                IconButton(onClick = onPasteClick) {
+                    Icon(
+                        Icons.Filled.ContentPaste,
+                        contentDescription = stringResource(R.string.download_clipboard_fab_desc),
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
         urlError?.let {
             Text(it, color = colors.colorError, fontSize = 11.sp, modifier = Modifier.padding(start = 2.dp, top = 3.dp))
         }
 
+        if (isFetched) {
         CompactDivider()
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -160,6 +173,7 @@ internal fun CompactManualDownloadContent(
                 onScheduledMillisChange = onScheduledMillisChange,
                 compact = true
             )
+        }
         }
     }
 }
