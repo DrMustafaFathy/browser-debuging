@@ -183,7 +183,7 @@ dependencies {
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-38")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:2.1.0-38")
     implementation("org.libtorrent4j:libtorrent4j-android-x86:2.1.0-38")
-    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-38")
+    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-39")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
