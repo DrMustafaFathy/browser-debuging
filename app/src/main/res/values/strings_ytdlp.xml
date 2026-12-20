@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ytdlp_picker_title_youtube">YouTube Download</string>
+    <string name="ytdlp_picker_title_facebook">Facebook Download</string>
+    <string name="ytdlp_picker_loading">Fetching available qualities…</string>
+    <string name="ytdlp_picker_download">Download</string>
+    <string name="ytdlp_picker_retry">Retry</string>
+    <string name="ytdlp_picker_open_in_browser">Open in Browser</string>
+    <string name="ytdlp_picker_clear_cache">Clear</string>
+    <string name="ytdlp_picker_audio_section">Audio Only</string>
+    <string name="ytdlp_picker_video_section">Video</string>
+    <string name="ytdlp_picker_best_label">Best (%1$dp)</string>
+    <string name="ytdlp_picker_best_generic">Best available</string>
+    <string name="ytdlp_picker_audio_m4a">Audio (M4A)</string>
+    <string name="ytdlp_picker_audio_mp3">Audio (MP3)</string>
+    <string name="ytdlp_picker_size_approx">~%1$s</string>
+    <string name="ytdlp_picker_size_unknown">Size unknown</string>
+    <string name="ytdlp_picker_no_formats">No downloadable formats found for this video.</string>
+
+    <string name="ytdlp_error_private_login">This video is private or requires sign-in. Open it in the Browser, sign in, then tap Media Grab.</string>
+    <string name="ytdlp_error_age_restricted">This video is age-restricted and requires signing in through the Browser first.</string>
+    <string name="ytdlp_error_region_blocked">This video is not available in your region.</string>
+    <string name="ytdlp_error_unavailable">This video is unavailable or has been removed.</string>
+    <string name="ytdlp_error_parse_or_browser">Couldn\'t extract this video directly (it may require sign-in or a newer format). Try opening it in the Browser to capture it while playing.</string>
+    <string name="ytdlp_error_drm">This video is DRM-protected and cannot be downloaded.</string>
+    <string name="ytdlp_error_network">Network error while reaching the video source. Check your connection and try again.</string>
+    <string name="ytdlp_error_live">Active live streams cannot be downloaded yet.</string>
+    <string name="ytdlp_error_engine_init">Could not initialize the built-in video engine.</string>
+    <string name="ytdlp_error_invalid_output">Download finished with an empty or invalid file.</string>
+    <string name="ytdlp_error_unknown">Could not process this video. %1$s</string>
+
+    <string name="ytdlp_status_preparing">Preparing…</string>
+    <string name="ytdlp_status_merging">Merging video and audio…</string>
+    <string name="ytdlp_status_extracting_audio">Extracting audio…</string>
+
+    <string name="ytdlp_engine_menu_title">Video Engine (yt-dlp)</string>
+    <string name="ytdlp_engine_dialog_title">Video Engine (yt-dlp)</string>
+    <string name="ytdlp_engine_version_label">Installed version</string>
+    <string name="ytdlp_engine_version_unknown">Not initialized</string>
+    <string name="ytdlp_engine_update_summary">Keep yt-dlp up to date for YouTube and Facebook</string>
+    <string name="ytdlp_engine_update_action">Update engine</string>
+    <string name="ytdlp_engine_updating">Updating yt-dlp…</string>
+    <string name="ytdlp_engine_update_done">Updated yt-dlp successfully (%1$s).</string>
+    <string name="ytdlp_engine_update_up_to_date">yt-dlp is already up to date (%1$s).</string>
+    <string name="ytdlp_engine_update_failed">Failed to update yt-dlp: %1$s</string>
+
+    <string name="mediagrab_open_browser">Browser</string>
+    <string name="mediagrab_started_toast">Downloading %1$s</string>
+    <string name="mediagrab_view_downloads">View</string>
+    <string name="mediagrab_download_engine_label">yt-dlp</string>
+    <string name="mediagrab_clear_list">Clear</string>
+</resources>

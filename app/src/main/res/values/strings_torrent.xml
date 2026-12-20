@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="torrent_preview_title">Add Torrent</string>
+    <string name="torrent_preview_loading">Fetching torrent metadata…</string>
+    <string name="torrent_preview_download">Download</string>
+    <string name="torrent_preview_retry">Retry</string>
+    <string name="torrent_preview_select_all">Select all</string>
+    <string name="torrent_preview_deselect_all">Deselect all</string>
+    <string name="torrent_preview_selected_summary">%1$d / %2$d files (%3$s)</string>
+
+    <string name="torrent_chip_peers">S %1$d / P %2$d</string>
+    <string name="torrent_details_line">S %1$d / P %2$d  •  List %3$d/%4$d  •  DHT %5$d</string>
+    <string name="torrent_details_tracker">Tracker: %1$s</string>
+    <string name="torrent_started_toast">Torrent added: %1$s</string>
+
+    <string name="torrent_error_invalid_source">Invalid magnet link or .torrent file.</string>
+    <string name="torrent_error_invalid_torrent">Could not parse this .torrent file.</string>
+    <string name="torrent_error_read_file">Could not read the selected .torrent file.</string>
+    <string name="torrent_error_metadata_failed">Could not retrieve torrent metadata.</string>
+    <string name="torrent_error_start_failed">Failed to start torrent download.</string>
+    <string name="torrent_error_no_files_selected">Select at least one file to download.</string>
+</resources>

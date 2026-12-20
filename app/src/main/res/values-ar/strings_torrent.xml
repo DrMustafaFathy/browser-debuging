@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="torrent_preview_title">إضافة تورنت</string>
+    <string name="torrent_preview_loading">جارٍ جلب بيانات التورنت…</string>
+    <string name="torrent_preview_download">تنزيل</string>
+    <string name="torrent_preview_retry">إعادة المحاولة</string>
+    <string name="torrent_preview_select_all">تحديد الكل</string>
+    <string name="torrent_preview_deselect_all">إلغاء تحديد الكل</string>
+    <string name="torrent_preview_selected_summary">%1$d / %2$d ملفات (%3$s)</string>
+
+    <string name="torrent_chip_peers">S %1$d / P %2$d</string>
+    <string name="torrent_details_line">S %1$d / P %2$d  •  القائمة %3$d/%4$d  •  DHT %5$d</string>
+    <string name="torrent_details_tracker">المتتبع: %1$s</string>
+    <string name="torrent_started_toast">تمت إضافة التورنت: %1$s</string>
+
+    <string name="torrent_error_invalid_source">رابط ماجنت أو ملف .torrent غير صالح.</string>
+    <string name="torrent_error_invalid_torrent">تعذّر تحليل ملف .torrent هذا.</string>
+    <string name="torrent_error_read_file">تعذّر قراءة ملف .torrent المحدد.</string>
+    <string name="torrent_error_metadata_failed">تعذّر جلب بيانات التورنت.</string>
+    <string name="torrent_error_start_failed">فشل بدء تنزيل التورنت.</string>
+    <string name="torrent_error_no_files_selected">اختر ملفاً واحداً على الأقل للتنزيل.</string>
+</resources>

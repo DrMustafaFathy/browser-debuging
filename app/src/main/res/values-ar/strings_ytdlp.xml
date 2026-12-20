@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ytdlp_picker_title_youtube">تنزيل من يوتيوب</string>
+    <string name="ytdlp_picker_title_facebook">تنزيل من فيسبوك</string>
+    <string name="ytdlp_picker_loading">جارٍ جلب الجودات المتاحة…</string>
+    <string name="ytdlp_picker_download">تنزيل</string>
+    <string name="ytdlp_picker_retry">إعادة المحاولة</string>
+    <string name="ytdlp_picker_open_in_browser">فتح في المتصفح</string>
+    <string name="ytdlp_picker_clear_cache">مسح</string>
+    <string name="ytdlp_picker_audio_section">صوت فقط</string>
+    <string name="ytdlp_picker_video_section">فيديو</string>
+    <string name="ytdlp_picker_best_label">أفضل جودة (%1$dp)</string>
+    <string name="ytdlp_picker_best_generic">أفضل جودة متاحة</string>
+    <string name="ytdlp_picker_audio_m4a">صوت (M4A)</string>
+    <string name="ytdlp_picker_audio_mp3">صوت (MP3)</string>
+    <string name="ytdlp_picker_size_approx">~%1$s</string>
+    <string name="ytdlp_picker_size_unknown">الحجم غير معروف</string>
+    <string name="ytdlp_picker_no_formats">لم يتم العثور على جودات قابلة للتنزيل لهذا الفيديو.</string>
+
+    <string name="ytdlp_error_private_login">هذا الفيديو خاص أو يتطلب تسجيل الدخول. افتحه في المتصفح، وسجّل الدخول، ثم اضغط على التقاط الوسائط.</string>
+    <string name="ytdlp_error_age_restricted">هذا الفيديو مقيّد بالعمر ويتطلب تسجيل الدخول عبر المتصفح أولاً.</string>
+    <string name="ytdlp_error_region_blocked">هذا الفيديو غير متاح في منطقتك.</string>
+    <string name="ytdlp_error_unavailable">هذا الفيديو غير متاح أو تمت إزالته.</string>
+    <string name="ytdlp_error_parse_or_browser">تعذّر استخراج هذا الفيديو مباشرة (قد يتطلب تسجيل الدخول أو صيغة أحدث). جرّب فتحه في المتصفح لالتقاطه أثناء التشغيل.</string>
+    <string name="ytdlp_error_drm">هذا الفيديو محمي بنظام DRM ولا يمكن تنزيله.</string>
+    <string name="ytdlp_error_network">خطأ في الشبكة أثناء الوصول إلى مصدر الفيديو. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="ytdlp_error_live">لا يمكن تنزيل البث المباشر النشط حالياً.</string>
+    <string name="ytdlp_error_engine_init">تعذّر تهيئة محرّك الفيديو المدمج.</string>
+    <string name="ytdlp_error_invalid_output">انتهى التنزيل بملف فارغ أو غير صالح.</string>
+    <string name="ytdlp_error_unknown">تعذّر معالجة هذا الفيديو. %1$s</string>
+
+    <string name="ytdlp_status_preparing">جارٍ التحضير…</string>
+    <string name="ytdlp_status_merging">جارٍ دمج الفيديو والصوت…</string>
+    <string name="ytdlp_status_extracting_audio">جارٍ استخراج الصوت…</string>
+
+    <string name="ytdlp_engine_menu_title">محرّك الفيديو (yt-dlp)</string>
+    <string name="ytdlp_engine_dialog_title">محرّك الفيديو (yt-dlp)</string>
+    <string name="ytdlp_engine_version_label">الإصدار المثبّت</string>
+    <string name="ytdlp_engine_version_unknown">غير مهيّأ</string>
+    <string name="ytdlp_engine_update_summary">حافظ على تحديث yt-dlp لدعم يوتيوب وفيسبوك</string>
+    <string name="ytdlp_engine_update_action">تحديث المحرّك</string>
+    <string name="ytdlp_engine_updating">جارٍ تحديث yt-dlp…</string>
+    <string name="ytdlp_engine_update_done">تم تحديث yt-dlp بنجاح (%1$s).</string>
+    <string name="ytdlp_engine_update_up_to_date">محرّك yt-dlp محدّث بالفعل (%1$s).</string>
+    <string name="ytdlp_engine_update_failed">فشل تحديث yt-dlp: %1$s</string>
+
+    <string name="mediagrab_open_browser">المتصفح</string>
+    <string name="mediagrab_started_toast">جارٍ تنزيل %1$s</string>
+    <string name="mediagrab_view_downloads">عرض</string>
+    <string name="mediagrab_download_engine_label">yt-dlp</string>
+    <string name="mediagrab_clear_list">مسح</string>
+</resources>
